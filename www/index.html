@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VN Translator</title>
+
+<link rel="stylesheet" href="css/index.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+</head>
+<body>
+<div id="overlay"></div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-row">
+      <div class="sb-logo-icon">🎮</div>
+      <h1>VN Translator</h1>
+    </div>
+    <p>Ren'Py &amp; Visual Novel AI</p>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-sec">Menu</div>
+    <button class="nav-item active" onclick="showPage('translator',this)">
+      <span class="ni-icon">✨</span> Translator
+    </button>
+    <button class="nav-item" onclick="showPage('api',this)">
+      <span class="ni-icon">🔑</span> API Manager
+    </button>
+    <div class="sb-sec" style="margin-top:10px">Status Provider</div>
+  </div>
+  <div class="sb-provs">
+    <div class="prow" id="prow-free">
+      <div class="pdot ok" id="dot-free"></div>
+      <div class="pname">🌐 Google Translate</div>
+      <button class="puse" onclick="useProvider('free')">Pakai</button>
+    </div>
+    <div class="prow" id="prow-anthropic">
+      <div class="pdot" id="dot-anthropic"></div>
+      <div class="pname">🤖 Claude</div>
+      <button class="puse" onclick="useProvider('anthropic')">Pakai</button>
+    </div>
+    <div class="prow" id="prow-openrouter">
+      <div class="pdot" id="dot-openrouter"></div>
+      <div class="pname">🔀 OpenRouter</div>
+      <button class="puse" onclick="useProvider('openrouter')">Pakai</button>
+    </div>
+    <div class="prow" id="prow-gemini">
+      <div class="pdot" id="dot-gemini"></div>
+      <div class="pname">✨ Gemini</div>
+      <button class="puse" onclick="useProvider('gemini')">Pakai</button>
+    </div>
+    <div class="prow" id="prow-groq">
+      <div class="pdot" id="dot-groq"></div>
+      <div class="pname">⚡ Groq</div>
+      <button class="puse" onclick="useProvider('groq')">Pakai</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+  <div class="topbar">
+    <button id="menuBtn" onclick="toggleSB()">☰</button>
+    <div class="topbar-info">
+      <div class="topbar-title" id="pg-title">Translator</div>
+      <div class="topbar-sub" id="pg-sub">Upload atau paste skrip game</div>
+    </div>
+    <div class="topbar-right">
+      <div class="prov-pill" onclick="showPage('api',document.querySelectorAll('.nav-item')[1])">
+        <div class="pill-dot" id="pill-dot" style="background:var(--muted)"></div>
+        <span id="pill-lbl">Pilih Provider</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSLATOR PAGE -->
+  <div class="page active" id="page-translator">
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="setMode('file',this)">📁 Upload File</button>
+      <button class="mode-tab" onclick="setMode('text',this)">📝 Paste Teks</button>
+    </div>
+
+    <!-- FILE MODE -->
+    <div id="mode-file">
+      <div class="card">
+        <div class="card-body">
+          <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <div class="uz-icon">📂</div>
+            <div class="uz-title">Klik untuk upload file</div>
+            <div class="uz-sub">atau drag &amp; drop di sini</div>
+            <div class="exts">
+              <span class="ext-tag">.rpy</span>
+              <span class="ext-tag">.rpyc</span>
+              <span class="ext-tag">.txt</span>
+              <span class="ext-tag">.json</span>
+              <span class="ext-tag">.csv</span>
+              <span class="ext-tag">.po</span>
+            </div>
+          </div>
+          <input type="file" id="file-input" accept=".rpy,.rpyc,.txt,.json,.csv,.po,.py" multiple>
+          <div id="file-info-wrap"></div>
+          <div id="previewBox">
+            <div class="prev-hdr">
+              📄 Preview File
+              <button onclick="document.getElementById('previewBox').style.display='none'" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:12px">✕</button>
+            </div>
+            <div id="previewContent"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TEXT MODE -->
+    <div id="mode-text" style="display:none">
+      <div class="editor-grid">
+        <div class="panel">
+          <div class="panel-hdr">Teks Asli <span class="pbadge" id="src-count">0 baris</span></div>
+          <textarea id="src-text" placeholder="Paste skrip Ren'Py di sini...&#10;&#10;e &quot;Hello there!&quot;&#10;label start:&#10;    &quot;The story begins...&quot;"></textarea>
+        </div>
+        <div class="panel">
+          <div class="panel-hdr">Hasil Terjemahan <span class="pbadge" id="dst-count">—</span></div>
+          <textarea id="preview-text" placeholder="Hasil muncul setelah translate..." readonly></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">⚙️ Pengaturan Terjemahan</div>
+      </div>
+      <div class="card-body">
+        <div class="lang-row">
+          <span class="lang-lbl">Dari</span>
+          <select id="src-lang">
+            <option value="auto">🔍 Deteksi Otomatis</option>
+            <option value="English">🇬🇧 English</option>
+            <option value="Japanese">🇯🇵 Japanese</option>
+            <option value="Chinese">🇨🇳 Chinese</option>
+            <option value="Korean">🇰🇷 Korean</option>
+            <option value="French">🇫🇷 French</option>
+            <option value="German">🇩🇪 German</option>
+            <option value="Spanish">🇪🇸 Spanish</option>
+          </select>
+          <span class="larrow">→</span>
+          <select id="dst-lang">
+            <option value="Indonesian">🇮🇩 Indonesian</option>
+            <option value="English">🇬🇧 English</option>
+            <option value="Japanese">🇯🇵 Japanese</option>
+            <option value="Chinese">🇨🇳 Chinese</option>
+            <option value="Korean">🇰🇷 Korean</option>
+            <option value="Spanish">🇪🇸 Spanish</option>
+            <option value="Portuguese">🇧🇷 Portuguese</option>
+          </select>
+        </div>
+        <div class="opts">
+          <label class="opt-chip"><input type="checkbox" id="opt-preserve" checked> Jaga struktur kode</label>
+          <label class="opt-chip"><input type="checkbox" id="opt-natural" checked> Terjemahan natural</label>
+          <label class="opt-chip"><input type="checkbox" id="opt-adult" checked> Konten dewasa (18+)</label>
+          <label class="opt-chip"><input type="checkbox" id="opt-names"> Terjemahkan nama karakter</label>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-go" id="btn-go" onclick="startTranslate()">✨ Terjemahkan Sekarang</button>
+
+    <!-- PROGRESS -->
+    <div class="card prog-card" id="progress-wrap">
+      <div class="card-body">
+        <div class="prog-top">
+          <span class="prog-lbl" id="progress-text">Memproses...</span>
+          <span class="prog-pct" id="progress-pct">0%</span>
+        </div>
+        <div class="prog-bg"><div class="prog-bar" id="progress-bar"></div></div>
+        <div class="prog-log" id="progress-log"></div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-row" id="stats-row" style="display:none">
+      <div class="stat-card"><div class="stat-num" id="stat-lines">0</div><div class="stat-lbl">Baris Teks</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-dialogs">0</div><div class="stat-lbl">Dialog</div></div>
+      <div class="stat-card"><div class="stat-num" id="stat-chunks">0</div><div class="stat-lbl">Chunk</div></div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="card" id="result-panel" style="display:none">
+      <div class="card-hdr">
+        <div class="res-title">✅ Terjemahan Selesai</div>
+        <div class="res-acts">
+          <button class="btn-sm" onclick="copyResult()">📋 Copy</button>
+          <button class="btn-sm primary" onclick="downloadResult()">⬇️ Download</button>
+        </div>
+      </div>
+      <textarea id="result-text" readonly></textarea>
+    </div>
+  </div><!-- /page-translator -->
+
+  <!-- API PAGE -->
+  <div class="page" id="page-api">
+    <div class="api-intro">
+      <h2>🔑 API Manager</h2>
+      <p>Simpan API key dari provider yang kamu mau. Key disimpan di browser (localStorage) — tidak dikirim ke mana pun selain provider masing-masing.</p>
+    </div>
+    <div class="api-grid">
+
+      <div class="apc has-key" id="apc-free">
+        <div class="apc-top"><span class="apc-icon">🌐</span><div class="apc-name">Google Translate</div><div class="apc-dot2 ok" id="apdot-free"></div></div>
+        <div class="apc-badges"><span class="badge free">100% Gratis</span><span class="badge free">Tanpa API Key</span></div>
+        <div class="apc-hint" style="margin-bottom:10px">Pakai Google Translate biasa — sama seperti di YouTube. Tidak perlu daftar atau API key apapun. Cocok untuk JSON game. Terjemahan per baris dialog, kode tetap aman.</div>
+        <button class="apc-use" id="use-free" onclick="useProvider('free')">Gunakan Provider Ini</button>
+      </div>
+
+      <div class="apc" id="apc-anthropic">
+        <div class="apc-top"><span class="apc-icon">🤖</span><div class="apc-name">Claude (Anthropic)</div><div class="apc-dot2" id="apdot-anthropic"></div></div>
+        <div class="apc-badges"><span class="badge rec">Rekomendasi</span><span class="badge paid">$5 Free Credit</span></div>
+        <input class="apc-input" type="password" id="key-anthropic" placeholder="sk-ant-api03-xxxxxxxxxxxx" autocomplete="off">
+        <div class="apc-btns">
+          <button class="apc-save" onclick="saveKey('anthropic')">Simpan</button>
+          <button class="apc-clear" onclick="clearKey('anthropic')">Hapus</button>
+        </div>
+        <div class="apc-hint">Daftar di <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → dapat $5 free credit. Kualitas terjemahan terbaik.</div>
+        <button class="apc-use" id="use-anthropic" onclick="useProvider('anthropic')">Gunakan Provider Ini</button>
+      </div>
+
+      <div class="apc" id="apc-openrouter">
+        <div class="apc-top"><span class="apc-icon">🔀</span><div class="apc-name">OpenRouter</div><div class="apc-dot2" id="apdot-openrouter"></div></div>
+        <div class="apc-badges"><span class="badge free">Gratis Ada</span></div>
+        <input class="apc-input" type="password" id="key-openrouter" placeholder="sk-or-v1-xxxxxxxxxxxx" autocomplete="off">
+        <div class="apc-btns">
+          <button class="apc-save" onclick="saveKey('openrouter')">Simpan</button>
+          <button class="apc-clear" onclick="clearKey('openrouter')">Hapus</button>
+        </div>
+        <div class="apc-hint">Daftar di <a href="https://openrouter.ai" target="_blank">openrouter.ai</a>. Banyak model gratis (Llama, Gemma, DeepSeek, Qwen). Auto-retry jika model penuh.</div>
+        <button class="apc-use" id="use-openrouter" onclick="useProvider('openrouter')">Gunakan Provider Ini</button>
+      </div>
+
+      <div class="apc" id="apc-gemini">
+        <div class="apc-top"><span class="apc-icon">✨</span><div class="apc-name">Google Gemini</div><div class="apc-dot2" id="apdot-gemini"></div></div>
+        <div class="apc-badges"><span class="badge free">Gratis (Rate Limit)</span></div>
+        <input class="apc-input" type="password" id="key-gemini" placeholder="AIzaSy-xxxxxxxxxxxx" autocomplete="off">
+        <div class="apc-btns">
+          <button class="apc-save" onclick="saveKey('gemini')">Simpan</button>
+          <button class="apc-clear" onclick="clearKey('gemini')">Hapus</button>
+        </div>
+        <div class="apc-hint">Daftar di <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a>. Gratis tapi rate limit ketat — kalau error tunggu 30 detik lalu coba lagi.</div>
+        <button class="apc-use" id="use-gemini" onclick="useProvider('gemini')">Gunakan Provider Ini</button>
+      </div>
+
+      <div class="apc" id="apc-groq">
+        <div class="apc-top"><span class="apc-icon">⚡</span><div class="apc-name">Groq</div><div class="apc-dot2" id="apdot-groq"></div></div>
+        <div class="apc-badges"><span class="badge free">Gratis &amp; Cepat</span><span class="badge rec">Recommended Gratis</span></div>
+        <input class="apc-input" type="password" id="key-groq" placeholder="gsk_xxxxxxxxxxxx" autocomplete="off">
+        <div class="apc-btns">
+          <button class="apc-save" onclick="saveKey('groq')">Simpan</button>
+          <button class="apc-clear" onclick="clearKey('groq')">Hapus</button>
+        </div>
+        <div class="apc-hint">Daftar di <a href="https://console.groq.com" target="_blank">console.groq.com</a>. Llama 3.3 70B — gratis, cepat, limit harian besar. Paling cocok untuk pemakaian rutin.</div>
+        <button class="apc-use" id="use-groq" onclick="useProvider('groq')">Gunakan Provider Ini</button>
+      </div>
+
+    </div>
+  </div><!-- /page-api -->
+</div><!-- /main -->
+
+<div class="toast" id="toast">
+  <span class="ti" id="ti"></span>
+  <span id="tmsg"></span>
+</div>
+<script src="js/index.js"></script>
+</body>
+</html>
